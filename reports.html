@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отчёты</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="notification-container"></div>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>Склад</h2><span class="toggle-btn" onclick="toggleSidebar()">−</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Остатки</a></li>
+            <li><a href="receipt.html">Приход</a></li>
+            <li><a href="orders.html">Заказы</a></li>
+            <li><a href="history.html">История</a></li>
+            <li><a href="reports.html" class="active">Отчёты</a></li>
+            <li><a href="settings.html">Настройки</a></li>
+            <li><a href="discussion.html">Обсуждение</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h2>Списание материалов по отделам</h2>
+        </div>
+        <div class="filter-bar">
+            <button class="btn btn-secondary" onclick="window.renderReport()">Сформировать отчет</button>
+        </div>
+        <div id="report-container"></div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        function toggleSidebar() {
+            const s = document.querySelector('.sidebar');
+            s.style.width = s.style.width === '60px' ? '250px' : '60px';
+        }
+        window.renderReport = function () {
+            const container = document.getElementById('report-container');
+            let group = {};
+            if (window.DB.logs && Array.isArray(window.DB.logs)) {
+                window.DB.logs.forEach(l => {
+                    // Собираем ТОЛЬКО списания и выдачи
+                    if (l.action.includes('списано') || l.action.includes('Выдача') || l.action.includes('Списание')) {
+                        let key = l.user;
+                        if (!group[key]) group[key] = [];
+                        group[key].push(l);
+                    }
+                });
+            }
+            let html = '';
+            if (Object.keys(group).length === 0) {
+                html = '<p style="color:#777;">Нет данных о списаниях. Выполните заказы или добавьте записи вручную.</p>';
+            } else {
+                for (let user in group) {
+                    let total = group[user].reduce((s, l) => s + l.qty, 0);
+                    html += `<div class="report-group">
+                        <div class="report-group-title">👤 ${user} (Всего выдано: ${total} шт.)</div>`;
+                    group[user].forEach(l => {
+                        html += `<div class="report-row"><span>${l.material}</span><span style="color:#28a745;">Выдано: ${l.qty} шт.</span></div>`;
+                    });
+                    html += `</div>`;
+                }
+            }
+            container.innerHTML = html;
+            window.showNotification('Отчет сформирован по данным из истории!', 'info');
+        };
+        document.addEventListener('DOMContentLoaded', window.renderReport);
+    </script>
+</body>
+
+</html>

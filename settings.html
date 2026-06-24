@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Настройки</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="notification-container"></div>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>Склад</h2><span class="toggle-btn" onclick="toggleSidebar()">−</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Остатки</a></li>
+            <li><a href="receipt.html">Приход</a></li>
+            <li><a href="orders.html">Заказы</a></li>
+            <li><a href="history.html">История</a></li>
+            <li><a href="reports.html">Отчёты</a></li>
+            <li><a href="settings.html" class="active">Настройки</a></li>
+            <li><a href="discussion.html">Обсуждение</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h2>Настройки системы</h2>
+        </div>
+        <div style="border:1px solid #ddd; padding:20px; max-width:600px; border-radius:4px;">
+            <div class="form-group"><label>Название организации:</label><input type="text" id="setting-company"
+                    class="form-control" value="ООО НТС Реал"></div>
+            <button class="btn btn-primary" onclick="window.saveSettings()">Сохранить настройки</button>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        function toggleSidebar() {
+            const s = document.querySelector('.sidebar');
+            s.style.width = s.style.width === '60px' ? '250px' : '60px';
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('setting-company').value = window.DB.settings.companyName || '';
+        });
+        window.saveSettings = function () {
+            const name = document.getElementById('setting-company').value.trim();
+            if (name) {
+                window.DB.settings.companyName = name;
+                saveData();
+                window.showNotification('Настройки сохранены!', 'success');
+            } else {
+                window.showNotification('Введите название!', 'error');
+            }
+        };
+    </script>
+</body>
+
+</html>

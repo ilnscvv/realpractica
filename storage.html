@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Остатки</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="notification-container"></div>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <span>НТС Реал</span>
+            <span class="toggle-btn" onclick="toggleSidebar()">−</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Панель управления</a></li>
+            <li><a href="storage.html" class="active">Остатки</a></li>
+            <li><a href="receipt.html">Приход</a></li>
+            <li><a href="orders.html">Заказы</a></li>
+            <li><a href="history.html">История</a></li>
+            <li><a href="reports.html">Отчёты</a></li>
+            <li><a href="settings.html">Настройки</a></li>
+            <li><a href="discussion.html">Обсуждение</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h2>Остатки на складах</h2>
+        </div>
+        <div class="filter-bar">
+            <span>Фильтр по складу:</span>
+            <select id="storage-filter" onchange="window.renderStorage()">
+                <option value="all">Все склады</option>
+                <option value="Дорожная">Дорожная</option>
+                <option value="Кирова, 87">Кирова, 87</option>
+                <option value="Моздокская">Моздокская</option>
+            </select>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Номер</th>
+                        <th>Наименование</th>
+                        <th>Остаток</th>
+                        <th>Склад</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="storage-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        function toggleSidebar() {
+            const s = document.querySelector('.sidebar');
+            s.style.width = s.style.width === '60px' ? '240px' : '60px';
+        }
+        window.renderStorage = function () {
+            const tbody = document.getElementById('storage-table');
+            const filter = document.getElementById('storage-filter').value;
+            const DB = window.DB;
+            let data = filter === 'all' ? DB.inventory : DB.inventory.filter(i => i.warehouse === filter);
+            tbody.innerHTML = '';
+            data.forEach(i => {
+                tbody.innerHTML += `<tr>
+                    <td>${i.id}</td>
+                    <td>${i.name}</td>
+                    <td>${i.qty} ${i.unit}</td>
+                    <td>${i.warehouse}</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="window.promptDeleteItem(${i.id})">Удалить</button></td>
+                </tr>`;
+            });
+        };
+        window.promptDeleteItem = function (id) {
+            // Используем внутреннее модальное окно вместо браузерного confirm
+            window.showModal(
+                'Удалить товар?',
+                'Вы уверены, что хотите удалить этот товар из базы?',
+                function () {
+                    window.DB.inventory = window.DB.inventory.filter(i => i.id !== id);
+                    saveData();
+                    window.renderStorage();
+                    window.showNotification('Товар удален.', 'info');
+                }
+            );
+        };
+        document.addEventListener('DOMContentLoaded', window.renderStorage);
+    </script>
+</body>
+
+</html>

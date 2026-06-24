@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>НТС Реал - Панель</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="notification-container"></div>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <span>НТС Реал</span>
+            <span class="toggle-btn" onclick="toggleSidebar()">−</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html" class="active">Панель управления</a></li>
+            <li><a href="storage.html">Остатки</a></li>
+            <li><a href="receipt.html">Приход</a></li>
+            <li><a href="orders.html">Заказы</a></li>
+            <li><a href="history.html">История</a></li>
+            <li><a href="reports.html">Отчёты</a></li>
+            <li><a href="settings.html">Настройки</a></li>
+            <li><a href="discussion.html">Обсуждение</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h2>Панель управления складом</h2>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <div class="dashboard-card-title">Товаров на складе</div>
+                <div class="dashboard-card-value" id="total-items">0</div>
+            </div>
+            <div class="dashboard-card">
+                <div class="dashboard-card-title">Активных заказов</div>
+                <div class="dashboard-card-value" id="active-orders">0</div>
+            </div>
+            <div class="dashboard-card">
+                <div class="dashboard-card-title">Событий в истории</div>
+                <div class="dashboard-card-value" id="total-logs">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ДЛЯ ПОДТВЕРЖДЕНИЙ (Вместо alert/confirm) -->
+    <div class="modal-overlay" id="modal-confirm">
+        <div class="modal-box">
+            <h3 id="modal-title">Подтверждение</h3>
+            <p id="modal-message">Вы уверены, что хотите выполнить это действие?</p>
+            <div>
+                <button class="btn btn-danger" id="modal-btn-yes">Да</button>
+                <button class="btn btn-secondary" id="modal-btn-no">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        function toggleSidebar() {
+            const s = document.querySelector('.sidebar');
+            s.style.width = s.style.width === '60px' ? '240px' : '60px';
+        }
+        window.updateDashboard = function () {
+            const DB = window.DB;
+            document.getElementById('total-items').textContent = DB.inventory.reduce((s, i) => s + i.qty, 0) + ' шт.';
+            document.getElementById('active-orders').textContent = DB.orders.filter(o => o.status !== 'Исполнено').length;
+            document.getElementById('total-logs').textContent = DB.logs.length;
+        };
+        document.addEventListener('DOMContentLoaded', window.updateDashboard);
+    </script>
+</body>
+
+</html>

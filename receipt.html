@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Приход</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="notification-container"></div>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <span>НТС Реал</span>
+            <span class="toggle-btn" onclick="toggleSidebar()">−</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Панель управления</a></li>
+            <li><a href="storage.html">Остатки</a></li>
+            <li><a href="receipt.html" class="active">Приход</a></li>
+            <li><a href="orders.html">Заказы</a></li>
+            <li><a href="history.html">История</a></li>
+            <li><a href="reports.html">Отчёты</a></li>
+            <li><a href="settings.html">Настройки</a></li>
+            <li><a href="discussion.html">Обсуждение</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h2>Приходная накладная</h2>
+        </div>
+        <div
+            style="background:#ffffff; border:1px solid #e2e8f0; padding:24px; max-width:700px; border-radius:10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+            <div class="form-group">
+                <label>Дата:</label>
+                <input type="date" id="receipt-date" class="form-control" value="2026-06-24">
+            </div>
+            <div class="form-group">
+                <label>На склад:</label>
+                <select id="receipt-warehouse" class="form-control">
+                    <option>Дорожная</option>
+                    <option>Кирова, 87</option>
+                    <option>Моздокская</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Добавить позицию:</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="new-item-name" placeholder="Наименование товара" class="form-control"
+                        style="flex:2;">
+                    <input type="number" id="new-item-qty" placeholder="Кол-во" class="form-control" style="flex:1;">
+                    <button class="btn btn-secondary" onclick="window.addReceiptItem()">Добавить</button>
+                </div>
+                <div id="temp-items-list"
+                    style="margin-top:12px; font-size:14px; color:#334155; padding:10px; background:#f8fafc; border-radius:6px; border:1px dashed #cbd5e1;">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="window.saveReceipt()"
+                style="margin-top:10px; width:100%;">Сохранить накладную</button>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        function toggleSidebar() {
+            const s = document.querySelector('.sidebar');
+            s.style.width = s.style.width === '60px' ? '240px' : '60px';
+        }
+        let tempItems = [];
+        window.addReceiptItem = function () {
+            const name = document.getElementById('new-item-name').value.trim();
+            const qty = parseInt(document.getElementById('new-item-qty').value);
+            if (!name || !qty || qty <= 0) { window.showNotification('Заполните название и корректное количество!', 'error'); return; }
+            tempItems.push({ name, qty });
+            document.getElementById('new-item-name').value = '';
+            document.getElementById('new-item-qty').value = '';
+            document.getElementById('temp-items-list').innerHTML = tempItems.map(t => `${t.name} (${t.qty} шт.)`).join('<br>');
+            window.showNotification(`Позиция "${name}" добавлена в накладную.`, 'info');
+        };
+        window.saveReceipt = function () {
+            if (tempItems.length === 0) { window.showNotification('Нет позиций для сохранения!', 'error'); return; }
+            const warehouse = document.getElementById('receipt-warehouse').value;
+            const date = document.getElementById('receipt-date').value;
+            tempItems.forEach(item => {
+                let existing = window.DB.inventory.find(i => i.name === item.name && i.warehouse === warehouse);
+                if (existing) {
+                    existing.qty += item.qty;
+                } else {
+                    window.DB.inventory.push({ id: Date.now(), name: item.name, qty: item.qty, unit: 'шт.', warehouse: warehouse });
+                }
+                window.DB.logs.unshift({
+                    date: date,
+                    user: 'Кладовщик',
+                    action: `Поступление на склад "${warehouse}"`,
+                    material: item.name,
+                    qty: item.qty
+                });
+            });
+            saveData();
+            tempItems = [];
+            document.getElementById('temp-items-list').innerHTML = '';
+            window.showNotification(`Накладная сохранена! Товары добавлены на склад "${warehouse}".`, 'success');
+            if (typeof window.refreshAllPages === 'function') window.refreshAllPages();
+        };
+    </script>
+</body>
+
+</html>

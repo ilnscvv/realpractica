@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>История</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="notification-container"></div>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>Склад</h2><span class="toggle-btn" onclick="toggleSidebar()">−</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Остатки</a></li>
+            <li><a href="receipt.html">Приход</a></li>
+            <li><a href="orders.html">Заказы</a></li>
+            <li><a href="history.html" class="active">История</a></li>
+            <li><a href="reports.html">Отчёты</a></li>
+            <li><a href="settings.html">Настройки</a></li>
+            <li><a href="discussion.html">Обсуждение</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h2>Логи движения материалов</h2>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Пользователь</th>
+                        <th>Действие</th>
+                        <th>Материал</th>
+                        <th>Количество</th>
+                    </tr>
+                </thead>
+                <tbody id="history-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        function toggleSidebar() {
+            const s = document.querySelector('.sidebar');
+            s.style.width = s.style.width === '60px' ? '250px' : '60px';
+        }
+        window.renderHistory = function () {
+            const tbody = document.getElementById('history-table');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            if (window.DB.logs && Array.isArray(window.DB.logs)) {
+                window.DB.logs.forEach(l => {
+                    tbody.innerHTML += `<tr><td>${l.date}</td><td>${l.user}</td><td>${l.action}</td><td>${l.material}</td><td>${l.qty}</td></tr>`;
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="5">Нет данных для отображения.</td></tr>';
+            }
+        };
+        document.addEventListener('DOMContentLoaded', window.renderHistory);
+    </script>
+</body>
+
+</html>

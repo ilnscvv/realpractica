@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Заказы</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="notification-container"></div>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <span>НТС Реал</span>
+            <span class="toggle-btn" onclick="toggleSidebar()">−</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Панель управления</a></li>
+            <li><a href="storage.html">Остатки</a></li>
+            <li><a href="receipt.html">Приход</a></li>
+            <li><a href="orders.html" class="active">Заказы</a></li>
+            <li><a href="history.html">История</a></li>
+            <li><a href="reports.html">Отчёты</a></li>
+            <li><a href="settings.html">Настройки</a></li>
+            <li><a href="discussion.html">Обсуждение</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h2>Заказы</h2>
+            <button class="btn btn-success" onclick="document.getElementById('modal-order').style.display='flex'">Новый
+                заказ</button>
+        </div>
+        <div class="filter-bar">
+            <label>Поиск: <input type="text" id="order-search" placeholder="кабель"
+                    oninput="window.renderOrders()"></label>
+            <label><input type="checkbox" id="show-closed" onchange="window.renderOrders()"> Показывать закрытые</label>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Номер</th>
+                        <th>Дата</th>
+                        <th>Отдел</th>
+                        <th>Автор</th>
+                        <th>Описание</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="orders-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-order">
+        <div class="modal-box" style="text-align:left;">
+            <h3>Новый заказ</h3>
+            <div class="form-group"><label>Отдел:</label><input type="text" id="m-dept" class="form-control"
+                    value="Технический"></div>
+            <div class="form-group"><label>Автор:</label><input type="text" id="m-author" class="form-control"
+                    value="Пономарева А.В."></div>
+            <div class="form-group"><label>Описание:</label><input type="text" id="m-desc" class="form-control"
+                    placeholder="Описание заказа..."></div>
+            <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end;">
+                <button class="btn btn-success" onclick="window.createOrder()">Создать</button>
+                <button class="btn btn-secondary"
+                    onclick="document.getElementById('modal-order').style.display='none'">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script>
+        function toggleSidebar() {
+            const s = document.querySelector('.sidebar');
+            s.style.width = s.style.width === '60px' ? '240px' : '60px';
+        }
+        window.renderOrders = function () {
+            const tbody = document.getElementById('orders-table');
+            let data = [...window.DB.orders];
+            const search = document.getElementById('order-search').value.toLowerCase();
+            const showClosed = document.getElementById('show-closed').checked;
+            if (search) data = data.filter(o => o.desc.toLowerCase().includes(search) || o.author.toLowerCase().includes(search));
+            if (!showClosed) data = data.filter(o => o.status !== 'Исполнено');
+            tbody.innerHTML = '';
+            data.forEach(o => {
+                const cls = o.status === 'Исполнено' ? 'ready' : 'progress';
+                tbody.innerHTML += `<tr>
+                    <td>${o.id}</td>
+                    <td>${o.date}</td>
+                    <td>${o.dept}</td>
+                    <td>${o.author}</td>
+                    <td>${o.desc}</td>
+                    <td><span class="status-badge ${cls}">${o.status}</span></td>
+                    <td>
+                        ${o.status !== 'Исполнено' ? `<button class="btn btn-success btn-sm" onclick="window.completeOrder(${o.id})">Выполнить</button>` : ''}
+                        <button class="btn btn-danger btn-sm" onclick="window.promptDeleteOrder(${o.id})">Удалить</button>
+                    </td>
+                </tr>`;
+            });
+        };
+        window.createOrder = function () {
+            const desc = document.getElementById('m-desc').value.trim();
+            if (!desc) { window.showNotification('Введите описание заказа!', 'error'); return; }
+            window.DB.orders.unshift({
+                id: Math.floor(Math.random() * 9000) + 1000,
+                date: new Date().toLocaleDateString('ru-RU'),
+                dept: document.getElementById('m-dept').value,
+                author: document.getElementById('m-author').value,
+                desc: desc,
+                status: 'В обработке',
+                amount: 0
+            });
+            saveData();
+            window.renderOrders();
+            document.getElementById('modal-order').style.display = 'none';
+            window.showNotification(`Заказ успешно создан!`, 'success');
+        };
+        window.completeOrder = function (id) {
+            const order = window.DB.orders.find(o => o.id === id);
+            if (order) {
+                let itemName = order.desc.split(' ').slice(0, 2).join(' ');
+                let item = window.DB.inventory.find(i => i.name.toLowerCase().includes(itemName.toLowerCase()));
+                if (item && item.qty > 0) {
+                    item.qty -= 1;
+                    window.DB.logs.unshift({
+                        date: new Date().toLocaleDateString('ru-RU'),
+                        user: order.author,
+                        action: `Списание по заказу ${order.id}`,
+                        material: item.name,
+                        qty: 1
+                    });
+                } else {
+                    window.showNotification('На складе нет подходящего товара для списания!', 'error');
+                }
+                order.status = 'Исполнено';
+                saveData();
+                window.renderOrders();
+                window.showNotification('Заказ выполнен!', 'success');
+                if (typeof window.refreshAllPages === 'function') window.refreshAllPages();
+            }
+        };
+        window.promptDeleteOrder = function (id) {
+            // Используем внутреннее модальное окно вместо браузерного confirm
+            window.showModal(
+                'Удалить заказ?',
+                `Вы уверены, что хотите удалить заказ номер ${id}? Это действие отменить невозможно.`,
+                function () {
+                    window.DB.orders = window.DB.orders.filter(o => o.id !== id);
+                    saveData();
+                    window.renderOrders();
+                    window.showNotification(`Заказ ${id} удален.`, 'info');
+                }
+            );
+        };
+        document.addEventListener('DOMContentLoaded', window.renderOrders);
+    </script>
+</body>
+
+</html>
